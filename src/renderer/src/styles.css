@@ -232,12 +232,10 @@ body,
   font-size: 2vh;
 }
 .heat-option-heading,
-.heat-option-path,
-.heat-option-calibration {
+.heat-option-path {
   display: block;
 }
-.heat-option-path,
-.heat-option-calibration {
+.heat-option-path {
   margin-top: 0.15vh;
   font-size: 1.45vh;
   font-weight: 400;
@@ -246,11 +244,7 @@ body,
   color: #ddd;
   overflow-wrap: anywhere;
 }
-.heat-option-calibration {
-  color: #ffd37a;
-}
-.heat-option.selected .heat-option-path,
-.heat-option.selected .heat-option-calibration {
+.heat-option.selected .heat-option-path {
   color: #241a00;
 }
 .transport {

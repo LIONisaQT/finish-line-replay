@@ -883,12 +883,9 @@ function OperatorDrawer(props: OperatorDrawerProps) {
                 onClick={() => store.selectHeat(heat.number)}
               >
                 <span className="heat-option-heading">
-                  HEAT {heat.number} · {heat.entries.length} entries
+                  HEAT {heat.number} · {calibrated ? "Calibrated" : "Not calibrated"}
                 </span>
                 <span className="heat-option-path">{videoPath}</span>
-                <span className="heat-option-calibration">
-                  {calibrated ? "Calibrated" : "Not calibrated"}
-                </span>
               </button>
             );
           })}
