@@ -26,3 +26,4 @@ fixtures/*
 !fixtures/manifest.json
 
 demo/
+test-results/
