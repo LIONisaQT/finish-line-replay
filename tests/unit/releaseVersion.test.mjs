@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  isValidSemver,
   parseReleaseVersion,
   validatePackageVersions,
 } from "../../scripts/release-version.mjs";
+import { getVersionState } from "../../scripts/bump-version.mjs";
 
 describe("release version", () => {
   it("extracts a single SemVer version from the PR description", () => {
@@ -15,6 +17,11 @@ describe("release version", () => {
     expect(parseReleaseVersion("Release-Version: 2.0.0-rc.1")).toBe(
       "2.0.0-rc.1",
     );
+  });
+
+  it("validates SemVer input", () => {
+    expect(isValidSemver("1.2.3")).toBe(true);
+    expect(isValidSemver("01.2.3")).toBe(false);
   });
 
   it.each([
@@ -39,5 +46,14 @@ describe("release version", () => {
     expect(() =>
       validatePackageVersions("1.2.4", packageJson, packageLock),
     ).toThrow();
+  });
+
+  it("detects manual mismatches across package version fields", () => {
+    expect(
+      getVersionState(
+        { version: "1.2.3" },
+        { version: "1.2.2", packages: { "": { version: "1.2.3" } } },
+      ).isConsistent,
+    ).toBe(false);
   });
 });

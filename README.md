@@ -88,8 +88,6 @@ For a release PR targeting `main`, include exactly one line in its description:
 Release-Version: 1.2.3
 ```
 
-Update the `version` in both `package.json` and `package-lock.json` in that same PR to match. The `validate-release-version` check rejects a missing, invalid, or mismatched version. After merge, the workflow runs CI on `main`, builds the Windows, macOS, and Linux packages, and publishes them as assets on the `v1.2.3` GitHub release. The workflow does not push commits to `main`.
-
-To update both package version fields before opening the PR, run `npm version 1.2.3 --no-git-tag-version` with the intended version.
+Run `npm run version:bump` and enter the intended version; it updates both `package.json` and `package-lock.json`. Include that same version in the PR description. The `validate-release-version` check rejects a missing, invalid, or mismatched version. After merge, the workflow runs CI on `main`, builds the Windows, macOS, and Linux packages, and publishes them as assets on the `v1.2.3` GitHub release. The workflow does not push commits to `main`.
 
 To prevent merges without a valid release version, configure a ruleset for `main` under **Settings → Rules → Rulesets** and require the `validate-release-version` status check. Also require the CI test checks to pass.

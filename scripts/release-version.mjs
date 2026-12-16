@@ -5,6 +5,10 @@ import { pathToFileURL } from "node:url";
 const semverPattern =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
 
+export function isValidSemver(version) {
+  return semverPattern.test(version);
+}
+
 export function parseReleaseVersion(description) {
   const matches = [
     ...String(description ?? "").matchAll(
@@ -19,7 +23,7 @@ export function parseReleaseVersion(description) {
   }
 
   const version = matches[0][1];
-  if (!semverPattern.test(version)) {
+  if (!isValidSemver(version)) {
     throw new Error(`Release version "${version}" is not valid SemVer.`);
   }
 

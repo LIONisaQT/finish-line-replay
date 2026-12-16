@@ -1,7 +1,7 @@
 {
   "name": "finish-line-replay",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "engines": {
     "node": ">=26 <27"
@@ -13,6 +13,7 @@
     "typecheck": "tsc -b",
     "lint": "oxlint src tests scripts",
     "test": "vitest run",
+    "version:bump": "node scripts/bump-version.mjs",
     "fixtures": "tsx scripts/make-fixtures.ts",
     "dist:win": "npm run build && electron-builder --win nsis portable",
     "dist:mac": "npm run build && electron-builder --mac dmg --arm64 --x64",
