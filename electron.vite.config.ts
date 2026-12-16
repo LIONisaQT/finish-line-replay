@@ -1,13 +1,13 @@
-import { defineConfig } from 'electron-vite'
+import { defineConfig } from "electron-vite";
 
 export default defineConfig({
   main: {},
   preload: {
     build: {
       rolldownOptions: {
-        output: { format: 'cjs' },
+        output: { format: "cjs" },
       },
     },
   },
-  renderer: { root: 'src/renderer' },
-})
+  renderer: { root: "src/renderer" },
+});

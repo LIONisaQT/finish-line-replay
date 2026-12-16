@@ -66,20 +66,20 @@ The last-used times-file path is remembered locally so startup can reopen and wa
 
 ```ts
 type StateFile = {
-	version: 1;
-	settings: {
-		slowMoRate: number;
-		leadInSec: number;
-		tailSec: number;
-		videoFolder: string | null;
-	};
-	heats: Record<
-		string,
-		{
-			video?: { path: string; size: number; mtimeMs: number };
-			marks: Record<string, number>;
-		}
-	>;
+  version: 1;
+  settings: {
+    slowMoRate: number;
+    leadInSec: number;
+    tailSec: number;
+    videoFolder: string | null;
+  };
+  heats: Record<
+    string,
+    {
+      video?: { path: string; size: number; mtimeMs: number };
+      marks: Record<string, number>;
+    }
+  >;
 };
 ```
 
@@ -99,42 +99,42 @@ export type Entry = { place: number; team: string; cs: number };
 export type Heat = { number: number; entries: Entry[] };
 export type Calibration = { marks: Record<number, number> };
 export type Sync = {
-	anchorIndex: number;
-	anchorVideoTime: number;
-	crossings: number[];
+  anchorIndex: number;
+  anchorVideoTime: number;
+  crossings: number[];
 };
 
 export function resolveSync(heat: Heat, cal: Calibration): Sync | null {
-	const marked = Object.keys(cal.marks)
-		.map(Number)
-		.filter((i) => i < heat.entries.length)
-		.sort((a, b) => a - b);
-	if (marked.length === 0) return null;
-	const anchorIndex = marked[0];
-	const anchorVideoTime = cal.marks[anchorIndex];
-	const anchorCs = heat.entries[anchorIndex].cs;
-	const crossings = heat.entries.map(
-		(e, i) => cal.marks[i] ?? anchorVideoTime + (e.cs - anchorCs) / 100,
-	);
-	return { anchorIndex, anchorVideoTime, crossings };
+  const marked = Object.keys(cal.marks)
+    .map(Number)
+    .filter((i) => i < heat.entries.length)
+    .sort((a, b) => a - b);
+  if (marked.length === 0) return null;
+  const anchorIndex = marked[0];
+  const anchorVideoTime = cal.marks[anchorIndex];
+  const anchorCs = heat.entries[anchorIndex].cs;
+  const crossings = heat.entries.map(
+    (e, i) => cal.marks[i] ?? anchorVideoTime + (e.cs - anchorCs) / 100,
+  );
+  return { anchorIndex, anchorVideoTime, crossings };
 }
 
 export const displayClockCs = (heat: Heat, s: Sync, v: number) => {
-	const raw = heat.entries[s.anchorIndex].cs + (v - s.anchorVideoTime) * 100;
-	return Math.min(Math.max(raw, 0), heat.entries[heat.entries.length - 1].cs);
+  const raw = heat.entries[s.anchorIndex].cs + (v - s.anchorVideoTime) * 100;
+  return Math.min(Math.max(raw, 0), heat.entries[heat.entries.length - 1].cs);
 };
 
 export const isRevealed = (s: Sync, i: number, v: number, fps: number) =>
-	v + 0.5 / fps >= s.crossings[i];
+  v + 0.5 / fps >= s.crossings[i];
 
 export const replayWindow = (
-	s: Sync,
-	duration: number,
-	leadIn: number,
-	tail: number,
+  s: Sync,
+  duration: number,
+  leadIn: number,
+  tail: number,
 ) => ({
-	start: Math.max(0, Math.min(...s.crossings) - leadIn),
-	end: Math.min(duration, Math.max(...s.crossings) + tail),
+  start: Math.max(0, Math.min(...s.crossings) - leadIn),
+  end: Math.min(duration, Math.max(...s.crossings) + tail),
 });
 ```
 
@@ -279,29 +279,29 @@ docs/          ARCHITECTURE.md  DECISIONS.md
 
 ```ts
 protocol.registerSchemesAsPrivileged([
-	{
-		scheme: "media",
-		privileges: {
-			standard: true,
-			secure: true,
-			supportFetchAPI: true,
-			stream: true,
-			bypassCSP: true,
-		},
-	},
+  {
+    scheme: "media",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      bypassCSP: true,
+    },
+  },
 ]);
 
 app.whenReady().then(() => {
-	protocol.handle("media", (req) => {
-		const p = decodeURIComponent(new URL(req.url).pathname.slice(1));
-		return net.fetch(pathToFileURL(p).toString(), { headers: req.headers });
-	});
-	session.defaultSession.setPermissionRequestHandler((_, permission, cb) =>
-		cb(permission === "media"),
-	);
-	powerSaveBlocker.start("prevent-display-sleep");
-	// BrowserWindow: fullscreen unless --windowed, backgroundColor '#000000', autoHideMenuBar,
-	// contextIsolation true, nodeIntegration false
+  protocol.handle("media", (req) => {
+    const p = decodeURIComponent(new URL(req.url).pathname.slice(1));
+    return net.fetch(pathToFileURL(p).toString(), { headers: req.headers });
+  });
+  session.defaultSession.setPermissionRequestHandler((_, permission, cb) =>
+    cb(permission === "media"),
+  );
+  powerSaveBlocker.start("prevent-display-sleep");
+  // BrowserWindow: fullscreen unless --windowed, backgroundColor '#000000', autoHideMenuBar,
+  // contextIsolation true, nodeIntegration false
 });
 ```
 
