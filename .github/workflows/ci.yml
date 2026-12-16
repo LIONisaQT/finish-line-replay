@@ -1,6 +1,19 @@
-name: CI
-on: [push, pull_request]
+name: CI and Release
+on:
+  push:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+  pull-requests: read
 jobs:
+  validate-release-version:
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/release-version.mjs
+
   test:
     strategy:
       matrix:
@@ -18,3 +31,74 @@ jobs:
       - run: npm test
       - run: npm run fixtures
       - run: npm run build
+
+  resolve-release-version:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.resolve.outputs.release }}
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - id: resolve
+        run: node scripts/release-version.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-release:
+    if: needs.resolve-release-version.outputs.release == 'true'
+    needs: resolve-release-version
+    strategy:
+      matrix:
+        include:
+          - platform: windows
+            os: windows-latest
+            command: npm run dist:win
+            artifacts: dist/*.exe
+          - platform: macos
+            os: macos-latest
+            command: npm run dist:mac
+            artifacts: dist/*.dmg
+          - platform: linux
+            os: ubuntu-latest
+            command: npm run dist:linux
+            artifacts: dist/*.AppImage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: ${{ matrix.command }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error
+
+  publish-release:
+    if: needs.resolve-release-version.outputs.release == 'true'
+    needs: [resolve-release-version, build-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.resolve-release-version.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" release-assets/* \
+            --title "Finish Line ${VERSION}" \
+            --generate-notes \
+            --target "${GITHUB_SHA}" \
+            --repo "${GITHUB_REPOSITORY}"
