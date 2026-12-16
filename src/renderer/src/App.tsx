@@ -751,15 +751,15 @@ function OperatorDrawer(props: OperatorDrawerProps) {
             <div>
               First place:{" "}
               {props.heat.entries[0]
-                ? `${props.heat.entries[0].place}. ${props.heat.entries[0].team}`
+                ? props.heat.entries[0].team
                 : "No entries"}
             </div>
             <div>
-              Current frame (0-based): {Math.floor(props.mediaTime * props.fps)}{" "}
+              Current frame: {Math.floor(props.mediaTime * props.fps)}{" "}
               at {props.mediaTime.toFixed(3)} s
             </div>
             <div>
-              Calibration frame (0-based):{" "}
+              Calibration frame:{" "}
               {props.anchorMark === null
                 ? "Not set"
                 : `${Math.floor(props.anchorMark * props.fps)} at ${props.anchorMark.toFixed(3)} s`}
@@ -768,13 +768,13 @@ function OperatorDrawer(props: OperatorDrawerProps) {
               disabled={!props.canSeek || !props.heat.entries[0]}
               onClick={props.markFirstPlace}
             >
-              Mark first place
+              Calibrate heat {props.heat.number}
             </button>
             <button
               disabled={props.anchorMark === null}
               onClick={props.clearCalibration}
             >
-              Clear first-place calibration
+              Clear calibration
             </button>
           </section>
         )}
