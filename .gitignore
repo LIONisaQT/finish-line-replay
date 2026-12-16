@@ -27,3 +27,4 @@ fixtures/*
 
 demo/
 test-results/
+out/
