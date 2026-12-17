@@ -24,7 +24,9 @@ protocol.registerSchemesAsPrivileged([
 
 function createWindow(): void {
   const window = new BrowserWindow({
-    fullscreen: !process.argv.includes("--windowed"),
+    width: 1600,
+    height: 900,
+    fullscreen: false,
     backgroundColor: "#000000",
     autoHideMenuBar: true,
     webPreferences: {
