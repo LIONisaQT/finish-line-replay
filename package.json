@@ -57,6 +57,14 @@
       {
         "from": "build/icons/flr.png",
         "to": "flr.png"
+      },
+      {
+        "from": "public/vosk-model-small-en-us-0.15.tar.gz",
+        "to": "vosk-model-small-en-us-0.15.tar.gz"
+      },
+      {
+        "from": "public/VOSK-MODEL-LICENSE.txt",
+        "to": "VOSK-MODEL-LICENSE.txt"
       }
     ],
     "mac": {
@@ -66,7 +74,7 @@
         "dmg"
       ],
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Used only for push-to-talk heat commands."
+        "NSMicrophoneUsageDescription": "Used for always-on voice heat commands."
       }
     },
     "win": {

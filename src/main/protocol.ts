@@ -1,9 +1,11 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { extname } from "node:path";
+import { extname, join } from "node:path";
 import { Readable } from "node:stream";
-import { protocol } from "electron";
+import { app, protocol } from "electron";
 import { parseByteRange } from "./range.js";
+
+const voiceModelName = "vosk-model-small-en-us-0.15.tar.gz";
 
 const videoMimeTypes: Record<string, string> = {
   ".avi": "video/x-msvideo",
@@ -67,5 +69,35 @@ export function registerMediaProtocol(): void {
       createReadStream(filePath, { start, end }),
     ) as unknown as ConstructorParameters<typeof Response>[0];
     return new Response(body, { status, headers });
+  });
+}
+
+export function registerVoiceModelProtocol(): void {
+  protocol.handle("voice-model", async (request) => {
+    const url = new URL(request.url);
+    if (
+      url.hostname !== "model" ||
+      url.pathname !== `/${voiceModelName}` ||
+      (request.method !== "GET" && request.method !== "HEAD")
+    ) {
+      return new Response(null, {
+        status: request.method === "GET" || request.method === "HEAD" ? 404 : 405,
+      });
+    }
+
+    const modelPath = app.isPackaged
+      ? join(process.resourcesPath, voiceModelName)
+      : join(process.cwd(), "public", voiceModelName);
+    const fileInfo = await stat(modelPath);
+    const headers = new Headers({
+      "Access-Control-Allow-Origin": "*",
+      "Content-Length": String(fileInfo.size),
+      "Content-Type": "application/gzip",
+    });
+    if (request.method === "HEAD") return new Response(null, { headers });
+
+    const body = Readable.toWeb(createReadStream(modelPath)) as unknown as
+      ConstructorParameters<typeof Response>[0];
+    return new Response(body, { headers });
   });
 }

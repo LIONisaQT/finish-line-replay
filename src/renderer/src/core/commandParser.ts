@@ -31,6 +31,10 @@ export function parseHeatCommand(text: string): number | null {
   if (words[0] !== "heat") return null;
   const rest = words.slice(1);
   if (rest.length === 0) return null;
+  if (rest.length === 1 && /^\d+$/.test(rest[0])) {
+    const number = Number(rest[0]);
+    return Number.isSafeInteger(number) ? number : null;
+  }
   if (rest.includes("twenty") && rest.filter((w) => w === "twenty").length > 1)
     return null;
   const tens: Record<string, number> = {
