@@ -16,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-The development app opens fullscreen. The operator panel is shown on launch; press **O** to toggle it.
+The app opens in a 1600×900 window. The operator panel is shown on launch; press **O** to toggle it.
 
 ## Prepare a times file
 
@@ -30,6 +30,11 @@ heat 21
 ```
 
 Use `heat` followed by the heat number, then one result per line in file order. A result line has a place number, a period or closing parenthesis, a team name, a hyphen separator, and a time in `minutes:seconds.hundredths` format. Blank lines and other non-matching lines are ignored.
+
+### Sample files
+
+- [Sample times file](https://dragon-boat.ryanshee.com/times.txt)
+- [Sample race footage](https://dragon-boat.ryanshee.com/race-1.mp4)
 
 ## Use the application
 
