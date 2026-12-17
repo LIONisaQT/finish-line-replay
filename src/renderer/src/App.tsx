@@ -747,7 +747,6 @@ export default function App() {
         {!video && (
           <div className="no-video">
             <b>No video assigned</b>
-            <div>Full results</div>
           </div>
         )}
         <div className="results">
