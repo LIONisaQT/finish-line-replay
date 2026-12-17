@@ -6,6 +6,9 @@
   --color-purple: #bd93f9;
   --color-red: #ff5555;
   --color-yellow: #f1fa8c;
+  --color-medal-gold: #ffd700;
+  --color-medal-silver: #c0c0c0;
+  --color-medal-bronze: #cd7f32;
   --color-functional-red: #de5735;
   --color-functional-orange: #a39514;
   --color-functional-green: #089108;
@@ -20,8 +23,6 @@
   --color-overlay-black-82: rgba(40, 42, 54, 0.82);
   --color-overlay-black-95: rgba(25, 26, 33, 0.95);
   --color-overlay-drawer: rgba(33, 34, 44, 0.96);
-  --color-yellow-highlight: rgba(241, 250, 140, 0.92);
-
   --color-gray-555: #44475a;
   --color-gray-777: #6272a4;
   --color-gray-242424: #343746;

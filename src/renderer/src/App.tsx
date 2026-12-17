@@ -755,10 +755,15 @@ export default function App() {
               (!video ||
                 revealed.includes(index) ||
                 playback.phase === "ended") && (
-                <div className="result-row" key={`${index}-${entry.place}`}>
-                  <b>{entry.place}</b>
-                  <span>{entry.team}</span>
-                  <time>{formatClock(entry.cs)}</time>
+                <div
+                  className={`result-row placement-${entry.place}`}
+                  key={`${index}-${entry.place}`}
+                >
+                  <div className="result-row-content">
+                    <b>{entry.place}</b>
+                    <span>{entry.team}</span>
+                    <time>{formatClock(entry.cs)}</time>
+                  </div>
                 </div>
               ),
           )}
@@ -961,6 +966,11 @@ function OperatorDrawer(props: OperatorDrawerProps) {
             const calibrated = Boolean(
               assignedVideo && Number.isFinite(heatState?.marks["0"]),
             );
+            const calibrationStatus = calibrated
+              ? "calibrated"
+              : assignedVideo
+                ? "needs-calibration"
+                : "not-calibrated";
             const videoPath = assignedVideo
               ? relativeVideoPath(
                   store.timesPath,
@@ -976,9 +986,7 @@ function OperatorDrawer(props: OperatorDrawerProps) {
               >
                 <span className="heat-option-heading">
                   HEAT {heat.number} ·{" "}
-                  <span
-                    className={`heat-option-status ${calibrated ? "calibrated" : "not-calibrated"}`}
-                  >
+                  <span className={`heat-option-status ${calibrationStatus}`}>
                     {calibrated ? "Calibrated" : "Not calibrated"}
                   </span>
                 </span>
