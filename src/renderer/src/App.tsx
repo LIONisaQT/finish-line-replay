@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createDefaultAppState, useStore } from "./store/store";
 import { parseTimes, type Heat } from "./core/parseTimes";
 import {
@@ -11,6 +11,7 @@ import { formatClock, relativeVideoPath } from "./core/format";
 import { clampVideoTime, nextFrameTime } from "./playback/frameDriver";
 import type { PlaybackPhase } from "./playback/playbackReducer";
 import { usePlayback } from "./playback/usePlayback";
+import { VoiceListener } from "./voice/voiceListener";
 
 declare global {
   interface Window {
@@ -57,19 +58,68 @@ export default function App() {
     path: string;
     request: number;
   } | null>(null);
-  const [voicePending, setVoicePending] = useState<{
+  const [readyVideoPath, setReadyVideoPath] = useState<string | null>(null);
+  const [heatPlaybackRequest, setHeatPlaybackRequest] = useState<{
     number: number;
-    confidence: number;
+    request: number;
   } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const startupRestoreStarted = useRef(false);
   const stateLoadRequest = useRef(0);
+  const heatPlaybackRequestId = useRef(0);
+  const handledHeatPlaybackRequest = useRef(0);
+  const expectedVideoPath = useRef<string | null>(null);
   const revealLog = useRef<Array<{ index: number; mediaTime: number }>>([]);
   const frameStepQueue = useRef(Promise.resolve());
   const frameStepVersion = useRef(0);
   const scrubSeekVersion = useRef(0);
   const scrubbing = useRef(false);
   const { state: playback, dispatch } = usePlayback();
+  const requestHeatSelection = useCallback(
+    (number: number) => {
+      const currentStore = useStore.getState();
+      if (!currentStore.heats.some((h) => h.number === number)) return false;
+      currentStore.selectHeat(number);
+      dispatch({ type: "RESTART" });
+      setHeatPlaybackRequest({
+        number,
+        request: ++heatPlaybackRequestId.current,
+      });
+      return true;
+    },
+    [dispatch],
+  );
+  const selectHeatNumber = useCallback((number: number) => {
+    if (requestHeatSelection(number)) {
+      setToast(createToast(`Heard: heat ${number}`, "success"));
+    } else {
+      setToast(createToast(`Heat ${number} not found`, "warning"));
+    }
+  }, [requestHeatSelection]);
+
+  useEffect(() => {
+    const listener = new VoiceListener({
+      onHeatCommand: selectHeatNumber,
+      onUnintelligible: () =>
+        setToast(
+          createToast(
+            "Voice command was inaudible or unintelligible.",
+            "warning",
+          ),
+        ),
+      onError: (error) => {
+        console.error("Voice listener unavailable", error);
+        setToast(
+          createToast(
+            `Voice listener unavailable: ${error instanceof Error ? error.message : String(error)}`,
+            "warning",
+          ),
+        );
+      },
+    });
+    void listener.start();
+    return () => listener.stop();
+  }, [selectHeatNumber]);
 
   const heat = useMemo(
     () => store.heats.find((h) => h.number === store.selectedHeat) ?? null,
@@ -185,6 +235,8 @@ export default function App() {
   useEffect(() => {
     const element = videoRef.current;
     if (!video?.path) {
+      expectedVideoPath.current = null;
+      setReadyVideoPath(null);
       setDuration(0);
       setMediaTime(0);
       setScrubTime(null);
@@ -199,23 +251,30 @@ export default function App() {
     }
     if (!element) return;
     let active = true;
+    expectedVideoPath.current = null;
+    setReadyVideoPath(null);
     setDuration(0);
     setMediaTime(0);
+    const loadVideo = (path: string) => {
+      if (!active) return;
+      expectedVideoPath.current = video.path;
+      element.src = `media://file/${encodeURIComponent(path)}`;
+      element.load();
+    };
     window.api
       ?.probe(video.path)
       .then((info: any) => {
         if (!active) return;
         setFps(info.avgFrameRate || 30);
-        window.api.ensurePlayable(video.path, info).then((result: any) => {
+        return window.api.ensurePlayable(video.path, info).then((result: any) => {
           if (!active) return;
-          element.src = `media://file/${encodeURIComponent(result?.path ?? video.path)}`;
-          element.load();
+          loadVideo(result?.path ?? video.path);
         });
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!active) return;
-        element.src = `media://file/${encodeURIComponent(video.path)}`;
-        element.load();
+        console.error("Unable to prepare selected video", error);
+        loadVideo(video.path);
       });
     return () => {
       active = false;
@@ -254,6 +313,13 @@ export default function App() {
         ? element.duration
         : 0;
       setDuration(mediaDuration);
+      if (
+        video?.path &&
+        expectedVideoPath.current === video.path &&
+        element.readyState >= HTMLMediaElement.HAVE_METADATA
+      ) {
+        setReadyVideoPath(video.path);
+      }
       if (!heat || playback.phase !== "ready") return;
       const startTime = sync
         ? replayWindow(sync, mediaDuration, leadInSec, tailSec).start
@@ -316,7 +382,17 @@ export default function App() {
     element.playbackRate =
       playback.phase === "slowmo" ? store.appState.settings.slowMoRate : 1;
     element.muted = playback.phase === "slowmo";
-    if (!playback.paused) element.play().catch(() => {});
+    if (!playback.paused) {
+      element.play().catch((error: unknown) => {
+        console.error("Unable to start video playback", error);
+        setToast(
+          createToast(
+            `Unable to start video playback: ${error instanceof Error ? error.message : String(error)}`,
+            "warning",
+          ),
+        );
+      });
+    }
     else element.pause();
   }, [playback.phase, playback.paused, store.appState.settings.slowMoRate]);
 
@@ -487,6 +563,15 @@ export default function App() {
     }
   }
 
+  function startSequence() {
+    if (!sync) {
+      if (!store.operator) store.toggleOperator();
+      setToast(createToast("Calibrate an entry before starting", "warning"));
+      return;
+    }
+    dispatch({ type: "START" });
+  }
+
   function togglePlayback() {
     if (playback.phase === "ready") {
       startSequence();
@@ -526,11 +611,6 @@ export default function App() {
         const direction = event.key === "ArrowLeft" ? -1 : 1;
         stepFrame(direction, event.shiftKey ? 10 : 1);
       }
-      if (voicePending && event.key === "Enter") {
-        selectHeatNumber(voicePending.number);
-        setVoicePending(null);
-      }
-      if (voicePending && event.key === "Escape") setVoicePending(null);
     };
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
@@ -539,16 +619,7 @@ export default function App() {
   function navigateHeat(direction: number) {
     const index = store.heats.findIndex((h) => h.number === store.selectedHeat);
     const next = store.heats[index + direction];
-    if (next) store.selectHeat(next.number);
-  }
-
-  function selectHeatNumber(number: number) {
-    if (store.heats.some((h) => h.number === number)) {
-      store.selectHeat(number);
-      setToast(createToast(`Heard: heat ${number}`, "success"));
-    } else {
-      setToast(createToast(`Heat ${number} not found`, "warning"));
-    }
+    if (next) requestHeatSelection(next.number);
   }
 
   function markFirstPlace() {
@@ -695,18 +766,52 @@ export default function App() {
     return cleanup;
   }, []);
 
-  function startSequence() {
-    if (!sync) {
-      if (!store.operator) store.toggleOperator();
-      setToast(createToast("Calibrate an entry before starting", "warning"));
+  useEffect(() => {
+    if (
+      !heatPlaybackRequest ||
+      heatPlaybackRequest.number !== selectedHeatNumber
+    )
+      return;
+    if (heatPlaybackRequest.request <= handledHeatPlaybackRequest.current)
+      return;
+    if (
+      store.timesPath &&
+      (loadedState?.path !== store.timesPath ||
+        loadedState.request !== stateLoadRequest.current)
+    )
+      return;
+    if (!video?.path) {
+      handledHeatPlaybackRequest.current = heatPlaybackRequest.request;
       return;
     }
+
+    const element = videoRef.current;
+    if (
+      !element ||
+      expectedVideoPath.current !== video.path ||
+      readyVideoPath !== video.path ||
+      element.readyState < HTMLMediaElement.HAVE_METADATA ||
+      playback.phase !== "ready"
+    )
+      return;
+
+    handledHeatPlaybackRequest.current = heatPlaybackRequest.request;
     dispatch({ type: "START" });
-  }
+  }, [
+    heatPlaybackRequest,
+    selectedHeatNumber,
+    store.timesPath,
+    loadedState,
+    video?.path,
+    readyVideoPath,
+    playback.phase,
+    dispatch,
+  ]);
 
   const operatorDrawerProps: OperatorDrawerProps = {
     chooseTimes,
     chooseVideo,
+    selectHeat: requestHeatSelection,
     heat,
     markFirstPlace,
     clearCalibration,
@@ -746,7 +851,15 @@ export default function App() {
 
   return (
     <main className="presentation">
-      <video ref={videoRef} className="video" playsInline />
+      <video
+        ref={videoRef}
+        className="video"
+        playsInline
+        onEnded={() => {
+          if (!sync && playback.phase === "pass1x")
+            dispatch({ type: "VIDEO_END" });
+        }}
+      />
       <div className="safe-frame">
         <div className="heat-title">HEAT {heat.number}</div>
         <div className="clock">{formatClock(clockCs)}</div>
@@ -797,6 +910,7 @@ export default function App() {
 type OperatorDrawerProps = {
   chooseTimes: () => void;
   chooseVideo: () => void;
+  selectHeat: (number: number) => void;
   heat: Heat | null;
   markFirstPlace: () => void;
   clearCalibration: () => void;
@@ -988,7 +1102,7 @@ function OperatorDrawer(props: OperatorDrawerProps) {
               <button
                 className={`heat-option ${heat.number === store.selectedHeat ? "selected" : ""}`}
                 key={heat.number}
-                onClick={() => store.selectHeat(heat.number)}
+                onClick={() => props.selectHeat(heat.number)}
               >
                 <span className="heat-option-heading">
                   HEAT {heat.number} ·{" "}

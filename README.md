@@ -42,7 +42,9 @@ Use `heat` followed by the heat number, then one result per line in file order. 
 2. Choose a video for that heat. The picker accepts common formats including MP4, MOV, MKV, AVI, M4V, TS/MTS/M2TS, MXF, MPG/MPEG, WMV, WebM, 3GP, VOB, and OGV.
 3. Find the frame where the first-place boat crosses the finish line. Use the timeline scrubber or frame-step buttons, then select **Mark first place**. The other finish crossings are calculated from the times in the file. A heat must be calibrated before its sequence can start.
 4. Start with the center playback button or **Space**. The app plays the finish window at 1×, pauses briefly, then replays it at 0.25×. The default window includes 3 seconds before the first crossing and 2 seconds after the last.
-5. Select another heat from the heat list when needed. The list scrolls independently of the controls above it.
+5. Select another heat from the heat list when needed. Its assigned video starts automatically; calibrated heats use the finish sequence, while uncalibrated videos play from the beginning. The list scrolls independently of the controls above it.
+
+The microphone listens continuously for **“Heat” followed by a number** (for example, “Heat 99”). A recognized, available heat is selected and its video starts just as it does when clicking the heat. Voice recognition runs offline; the first microphone use may prompt for permission. Unclear speech and unavailable heat numbers show a warning, and commands have a one-second cooldown. The bundled Vosk `vosk-model-small-en-us-0.15` model is Apache 2.0 licensed and copyright 2020 Alpha Cephei Inc. ([model details](https://alphacephei.com/vosk/models); [license](public/VOSK-MODEL-LICENSE.txt)).
 
 The timeline can be dragged to seek. The playback buttons step back 10 frames, back 1 frame, play/pause, forward 1 frame, and forward 10 frames. Frame stepping is also available from the keyboard when the video is paused or ready.
 

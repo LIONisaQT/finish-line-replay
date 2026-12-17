@@ -207,28 +207,27 @@ First run opens in operator mode with 'Choose times file'.
 | 0-9 then Enter               | Go to heat number                                               |
 | O                            | Toggle operator mode                                            |
 | M                            | Mark first-place crossing at the current frame                  |
-| V (hold)                     | Push-to-talk                                                    |
-| Enter / Esc                  | Confirm / cancel a low-confidence voice result                  |
 
 The app starts fullscreen and stays fullscreen. A `--windowed` command-line flag exists for development only.
 
 ## 9. Heat library
 
 - The list of heats comes from the times file. Selecting a heat loads it; a heat's calibration and video come from the state file.
+- Selecting a heat starts its assigned video; calibrated heats use the finish sequence, and uncalibrated videos play from the beginning.
 - **Assign video**: choose a file, or drag a file onto a heat row. **Auto-assign in order**: sort files in the video folder by modification time and unassigned heats by number, preview the pairing, and apply only after operator confirmation.
 - Calibration workflow: step to the frame where first place crosses and mark it with M.
 - Live reload: when the times file changes, entries and the clock update without interrupting playback, and calibration is kept.
 
 ## 10. Voice control
 
-- Push-to-talk only: record while V is held, finalize on release. No always-on listening.
-- Recognizer: `vosk-browser` (WASM) in a Web Worker, small English model bundled with the app. Constrain with a grammar of: heat, zero, oh, one through nineteen, twenty through ninety, hundred, and an unknown token. If grammar support turns out to be unavailable, use unconstrained recognition and rely on the command parser.
+- Always listen for a spoken heat command while the app is running.
+- Recognizer: `vosk-browser` (WASM) in a Web Worker, with the small English model bundled with the app. Constrain with a grammar of: heat, zero, oh, one through nineteen, twenty through ninety, hundred, and an unknown token.
 - Capture with `getUserMedia` and an AudioWorklet, mono, resampled to the model's sample rate.
 - Command parser, a pure function `parseHeatCommand(text: string): number | null`:
-  - 'heat twenty one' gives 21, 'heat two one' gives 21, 'heat five' gives 5, 'heat zero five' gives 5, 'heat one oh five' gives 105, 'heat one hundred five' gives 105.
+  - 'heat 1' gives 1, 'heat 99' gives 99, 'heat twenty one' gives 21, 'heat two one' gives 21, 'heat five' gives 5, 'heat zero five' gives 5, 'heat one oh five' gives 105, 'heat one hundred five' gives 105.
   - 'heat', 'hello', 'heat twenty twenty' give null.
-- Result handling: show 'Heard: heat N' as a toast. If the heat exists, switch immediately. If not, show 'Heat N not found' and do not switch. If word confidence is below the threshold (default 0.6, configurable), show the candidate and require Enter to confirm or Esc to cancel.
-- Keyboard and mouse remain a complete alternative for every voice action.
+- Result handling: show 'Heard: heat N' as a toast. If the heat exists, select it and start its video immediately. If not, show 'Heat N not found' and do not switch. Unintelligible finalized speech may show a warning toast. Ignore further valid commands for one second after a recognized command.
+- Keyboard and mouse remain a complete alternative for every voice action. If microphone access or model loading fails, show a warning and keep the rest of the app usable.
 - Provide `scripts/transcribe-wav.ts` to run recorded WAV files through the recognizer and print the parsed command, so real recordings from the tent can be added as a regression set later.
 
 ## 11. Architecture
@@ -387,7 +386,7 @@ Build in vertical slices. After each milestone: commit, run all tests, and write
 | M3  | Overlay               | Clock, entries, badge, animations, fullscreen layout; B2 and D1 pass. Human reviews the look on the real screen    |
 | M4  | Calibration and state | Operator drawer, marks, state file, live reload; H1-H3 pass. Human calibrates a real heat                          |
 | M5  | Heat library          | Heat list, video assignment, auto-assign, go-to-heat, proxy transcoding; B5, H4 pass                               |
-| M6  | Voice                 | Push-to-talk, recognizer, confirmation flow; V2 passes. Human tests with the real microphone under tent conditions |
+| M6  | Voice                 | Always-on recognizer selects spoken heats; V2 passes. Human tests with the real microphone under tent conditions |
 | M7  | Packaging             | Installers from CI; `docs/INSTALL.md`. Human installs on clean Windows and macOS machines                          |
 
 ## 16. Assumptions (defaults unless the product owner changes them)

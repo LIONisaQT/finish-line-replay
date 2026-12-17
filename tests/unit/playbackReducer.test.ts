@@ -13,4 +13,13 @@ describe("playbackReducer", () => {
       paused: true,
     });
   });
+
+  it("ends playback when an uncalibrated video reaches its end", () => {
+    expect(
+      playbackReducer(
+        { phase: "pass1x", paused: false },
+        { type: "VIDEO_END" },
+      ),
+    ).toEqual({ phase: "ended", paused: true });
+  });
 });

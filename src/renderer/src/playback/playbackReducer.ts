@@ -9,6 +9,7 @@ export type PlaybackEvent =
   | { type: "HOLD_DONE" }
   | { type: "SKIP" }
   | { type: "RESTART" }
+  | { type: "VIDEO_END" }
   | { type: "READY" };
 
 export function playbackReducer(
@@ -38,6 +39,8 @@ export function playbackReducer(
       return state;
     case "RESTART":
       return { phase: "ready", paused: true };
+    case "VIDEO_END":
+      return { phase: "ended", paused: true };
     case "READY":
       return { phase: "ready", paused: true };
   }

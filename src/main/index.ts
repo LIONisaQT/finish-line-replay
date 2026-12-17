@@ -8,7 +8,10 @@ import {
 } from "electron";
 import { join } from "node:path";
 import { registerIpc } from "./ipc.js";
-import { registerMediaProtocol } from "./protocol.js";
+import {
+  registerMediaProtocol,
+  registerVoiceModelProtocol,
+} from "./protocol.js";
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -19,6 +22,15 @@ protocol.registerSchemesAsPrivileged([
       supportFetchAPI: true,
       stream: true,
       bypassCSP: true,
+    },
+  },
+  {
+    scheme: "voice-model",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
     },
   },
 ]);
@@ -57,6 +69,7 @@ app.whenReady().then(() => {
     app.dock?.setIcon(nativeImage.createFromPath(getAppIconPath()));
   }
   registerMediaProtocol();
+  registerVoiceModelProtocol();
   session.defaultSession.setPermissionRequestHandler((_, permission, cb) =>
     cb(permission === "media"),
   );

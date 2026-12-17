@@ -3,6 +3,8 @@ import { parseHeatCommand } from "../../src/renderer/src/core/commandParser";
 
 describe("parseHeatCommand", () => {
   it.each([
+    ["Heat 1", 1],
+    ["Heat 99", 99],
     ["heat twenty one", 21],
     ["heat two one", 21],
     ["heat five", 5],
@@ -12,7 +14,11 @@ describe("parseHeatCommand", () => {
   ])("%s -> %i", (text, expected) =>
     expect(parseHeatCommand(text)).toBe(expected),
   );
-  it.each(["heat", "hello", "heat twenty twenty"])("rejects %s", (text) =>
-    expect(parseHeatCommand(text)).toBeNull(),
-  );
+  it.each([
+    "heat",
+    "hello",
+    "heat twenty twenty",
+    "heat 99 please",
+    "heat 999999999999999999999",
+  ])("rejects %s", (text) => expect(parseHeatCommand(text)).toBeNull());
 });
