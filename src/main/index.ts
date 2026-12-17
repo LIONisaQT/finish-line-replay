@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  nativeImage,
   protocol,
   session,
   powerSaveBlocker,
@@ -22,6 +23,13 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
+function getAppIconPath(): string {
+  return join(
+    app.isPackaged ? process.resourcesPath : process.cwd(),
+    app.isPackaged ? "flr.png" : "build/icons/flr.png",
+  );
+}
+
 function createWindow(): void {
   const window = new BrowserWindow({
     width: 1600,
@@ -29,6 +37,7 @@ function createWindow(): void {
     fullscreen: false,
     backgroundColor: "#000000",
     autoHideMenuBar: true,
+    icon: getAppIconPath(),
     webPreferences: {
       preload: join(__dirname, "../preload/index.cjs"),
       contextIsolation: true,
@@ -44,6 +53,9 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  if (process.platform === "darwin") {
+    app.dock?.setIcon(nativeImage.createFromPath(getAppIconPath()));
+  }
   registerMediaProtocol();
   session.defaultSession.setPermissionRequestHandler((_, permission, cb) =>
     cb(permission === "media"),
