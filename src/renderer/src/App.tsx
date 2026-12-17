@@ -48,6 +48,11 @@ export default function App() {
         : null;
     return message ? createToast(message, "warning") : null;
   });
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   const [loadedState, setLoadedState] = useState<{
     path: string;
     request: number;
@@ -638,8 +643,9 @@ export default function App() {
         },
       };
       store.setAppState(appState);
+      const videoName = info.path.split(/[\\/]/).pop() ?? info.path;
       setToast(
-        createToast(`Video assigned to heat ${heat.number}.`, "success"),
+        createToast(`${videoName} assigned to heat ${heat.number}.`, "success"),
       );
     } catch (error) {
       console.error("Unable to assign video", error);
