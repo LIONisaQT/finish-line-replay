@@ -826,7 +826,7 @@ function OperatorDrawer(props: OperatorDrawerProps) {
     <aside className="drawer">
       <div className="drawer-top">
         <section className="operator-controls">
-          <h2>Operator</h2>
+          <h2>FLR Operator</h2>
           <button onClick={props.chooseTimes}>Choose times file</button>
           <button onClick={props.chooseVideo}>
             {props.heat
