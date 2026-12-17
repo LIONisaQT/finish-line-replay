@@ -1,7 +1,9 @@
 {
   "name": "finish-line-replay",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
+  "author": "Ryan Shee",
+  "description": "Desktop application for reviewing dragon boat finish-line videos against race results.",
   "type": "module",
   "engines": {
     "node": ">=26 <27"
@@ -51,8 +53,14 @@
       "node_modules/ffmpeg-static/**",
       "node_modules/ffprobe-static/**"
     ],
-    "extraResources": [],
+    "extraResources": [
+      {
+        "from": "build/icons/flr.png",
+        "to": "flr.png"
+      }
+    ],
     "mac": {
+      "icon": "build/icons/flr.icns",
       "identity": null,
       "target": [
         "dmg"
@@ -62,12 +70,14 @@
       }
     },
     "win": {
+      "icon": "build/icons/flr.ico",
       "target": [
         "nsis",
         "portable"
       ]
     },
     "linux": {
+      "icon": "build/icons/flr.png",
       "target": [
         "AppImage"
       ]
