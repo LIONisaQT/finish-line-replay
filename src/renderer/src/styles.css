@@ -1,12 +1,32 @@
+@font-face {
+  font-family: "Saira Extra Condensed";
+  src: url("./assets/fonts/Saira/Saira_Condensed-Medium.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Saira Extra Condensed";
+  src: url("./assets/fonts/Saira/Saira_ExtraCondensed-SemiBoldItalic.ttf")
+    format("truetype");
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Saira Extra Condensed Italic";
+  src: url("./assets/fonts/Saira/Saira_ExtraCondensed-Italic.ttf")
+    format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
 :root {
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-  color: white;
-  background: #000;
+  font-family: "Saira Extra Condensed", sans-serif;
+  font-size: 150%;
+  font-style: italic;
+  color: var(--color-white);
+  background: var(--color-black);
 }
 * {
   box-sizing: border-box;
@@ -18,7 +38,7 @@ body,
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #000;
+  background: var(--color-black);
 }
 .cursor-hidden,
 .cursor-hidden * {
@@ -28,7 +48,7 @@ body,
   position: relative;
   width: 100vw;
   height: 100vh;
-  background: #000;
+  background: var(--color-black);
   overflow: hidden;
 }
 .video {
@@ -37,7 +57,7 @@ body,
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #000;
+  background: var(--color-black);
 }
 .safe-frame {
   position: absolute;
@@ -50,7 +70,7 @@ body,
   top: 0;
   font-size: 4vh;
   font-weight: 800;
-  background: rgba(0, 0, 0, 0.78);
+  background: var(--color-overlay-black-78);
   padding: 1vh 1vw;
 }
 .clock {
@@ -61,7 +81,7 @@ body,
   font-size: 8vh;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  background: rgba(0, 0, 0, 0.78);
+  background: var(--color-overlay-black-78);
   padding: 1vh 1vw;
 }
 .results {
@@ -74,17 +94,43 @@ body,
   gap: 0.6vh;
 }
 .result-row {
+  --result-background: var(--color-overlay-black-82);
+  --result-text-color: var(--color-white);
+  position: relative;
+  overflow: hidden;
   min-height: 4.8vh;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr;
+  padding: 0.7vh 1vw;
+  background: var(--result-background);
+  color: var(--result-text-color);
+  font-size: max(3.2vh, 22px);
+  animation: reveal 0.2s ease-out;
+}
+.result-row-content {
+  position: relative;
+  z-index: 0;
   display: grid;
   grid-template-columns: 3vw 1fr auto;
   align-items: center;
   gap: 1vw;
-  padding: 0.7vh 1vw;
-  background: rgba(0, 0, 0, 0.82);
-  font-size: max(3.2vh, 22px);
-  animation:
-    reveal 0.4s ease-out,
-    highlight 2s ease-out;
+  width: 100%;
+  clip-path: inset(0 100% 0 0);
+  animation: text-wipe 0.4s ease-out 0.78s both;
+}
+.result-row::after {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: -30%;
+  width: 30%;
+  background: var(--color-white);
+  clip-path: polygon(20% 0, 100% 0, 80% 100%, 0 100%);
+  content: "";
+  pointer-events: none;
+  animation: sheen 1s linear both;
 }
 .result-row time {
   font-variant-numeric: tabular-nums;
@@ -92,27 +138,50 @@ body,
 @keyframes reveal {
   from {
     opacity: 0;
-    transform: translateX(3vw);
+    transform: translateX(18vw);
   }
   to {
     opacity: 1;
     transform: translateX(0);
   }
 }
-@keyframes highlight {
-  0%,
-  35% {
-    background: rgba(230, 180, 50, 0.92);
+@keyframes text-wipe {
+  to {
+    clip-path: inset(0);
   }
-  100% {
-    background: rgba(0, 0, 0, 0.82);
+}
+@keyframes sheen {
+  0% {
+    left: -30%;
+    width: 30%;
   }
+  60% {
+    left: -45%;
+    width: 45%;
+    animation-timing-function: cubic-bezier(0.7, 0, 1, 1);
+  }
+  to {
+    left: 100%;
+    width: 12%;
+  }
+}
+.result-row.placement-1 {
+  --result-background: var(--color-medal-gold);
+  --result-text-color: var(--color-black);
+}
+.result-row.placement-2 {
+  --result-background: var(--color-medal-silver);
+  --result-text-color: var(--color-black);
+}
+.result-row.placement-3 {
+  --result-background: var(--color-medal-bronze);
+  --result-text-color: var(--color-black);
 }
 .badge {
   position: absolute;
   left: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.82);
+  background: var(--color-overlay-black-82);
   padding: 1.2vh 1.2vw;
   font-size: 3vh;
   font-weight: 800;
@@ -122,18 +191,37 @@ body,
   inset: 35vh 20vw auto;
   text-align: center;
   font-size: 5vh;
-  background: rgba(0, 0, 0, 0.82);
+  background: var(--color-overlay-black-82);
   padding: 4vh;
+}
+.no-video b {
+  font-size: 10vh;
 }
 .toast {
   position: absolute;
   left: 50%;
   bottom: 8vh;
   transform: translateX(-50%);
-  background: rgba(20, 20, 20, 0.95);
-  border: 1px solid #777;
+  background: var(--color-overlay-black-95);
+  border: 1px solid var(--color-gray-777);
   font-size: 3vh;
   padding: 1.5vh 2vw;
+}
+.toast-info {
+  color: var(--color-cyan);
+  border-color: var(--color-cyan);
+}
+.toast-success {
+  color: var(--color-green);
+  border-color: var(--color-green);
+}
+.toast-warning {
+  color: var(--color-orange);
+  border-color: var(--color-orange);
+}
+.toast-error {
+  color: var(--color-red);
+  border-color: var(--color-red);
 }
 .drawer {
   position: absolute;
@@ -147,8 +235,8 @@ body,
   min-width: 600px;
   padding: 3vh 2vw;
   overflow: hidden;
-  background: rgba(12, 12, 12, 0.96);
-  border-right: 1px solid #555;
+  background: var(--color-overlay-drawer);
+  border-right: 1px solid var(--color-gray-555);
 }
 .drawer-top {
   display: grid;
@@ -164,17 +252,34 @@ body,
 .calibration-controls {
   overflow-wrap: anywhere;
 }
+.calibration-unset {
+  color: var(--color-orange);
+}
 .drawer h2 {
-  font-size: 1.3em;
+  font-size: 2.6em;
 }
 .drawer h3 {
-  font-size: 1em;
+  font-size: 2em;
+}
+.calibration-controls h3 {
+  font-size: 150%;
+}
+.operator-controls h2,
+.calibration-controls h3 {
+  margin-top: 0;
+  margin-bottom: 0.25em;
+}
+.drawer h2,
+.drawer h3,
+.no-video b {
+  font-weight: 600;
 }
 .video-controls {
   flex: 0 0 auto;
   margin-top: 1vh;
 }
 .video-controls h3 {
+  font-size: 125%;
   margin: 0 0 0.4vh;
 }
 .heat-list {
@@ -186,12 +291,14 @@ body,
 }
 .heat-list h3 {
   flex: 0 0 auto;
+  font-size: 1.84em;
   margin: 0 0 0.6vh;
 }
 .heat-options {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  padding-left: 0.3vw;
   padding-right: 0.3vw;
 }
 .drawer button {
@@ -199,29 +306,24 @@ body,
   width: 100%;
   margin: 0.8vh 0;
   padding: 1.2vh 1vw;
-  color: white;
-  background: #242424;
-  border: 1px solid #555;
+  font: inherit;
+  color: var(--color-white);
+  background: var(--color-gray-242424);
+  border: 1px solid var(--color-gray-555);
   text-align: left;
-  font-size: 1.6vh;
 }
 .drawer button:not(:disabled) {
   cursor: pointer;
-  transition:
-    background-color 0.12s ease,
-    border-color 0.12s ease;
+  transition: background-color 0.12s ease;
 }
 .drawer button.selected {
-  background: #d09a20;
-  color: #000;
+  background: var(--color-gray-3a3a3a);
+  color: var(--color-white);
+  outline: 1px solid var(--color-functional-purple);
+  outline-offset: 1px;
 }
 .drawer button:not(:disabled):hover {
-  background: #3a3a3a;
-  border-color: #e0ad35;
-}
-.drawer button.selected:not(:disabled):hover {
-  background: #e2af39;
-  color: #000;
+  background: var(--color-gray-3a3a3a);
 }
 .drawer button:disabled {
   opacity: 0.45;
@@ -229,29 +331,47 @@ body,
 }
 .drawer .heat-option {
   line-height: 1.2;
-  font-size: 2vh;
 }
 .heat-option-heading,
-.heat-option-path,
-.heat-option-calibration {
+.heat-option-path {
   display: block;
 }
-.heat-option-path,
-.heat-option-calibration {
+.heat-option-heading {
+  font-size: 125%;
+}
+.heat-option-heading,
+.heat-option-status {
+  font-family: "Saira Extra Condensed Italic", sans-serif;
+  font-style: italic;
+}
+.drawer .heat-option-status.calibrated {
+  color: var(--color-green);
+}
+.drawer .heat-option-status.needs-calibration {
+  color: var(--color-orange);
+}
+.drawer .heat-option-status.not-calibrated {
+  color: var(--color-red);
+}
+.heat-option-path {
   margin-top: 0.15vh;
-  font-size: 1.45vh;
   font-weight: 400;
 }
 .heat-option-path {
-  color: #ddd;
+  color: var(--color-gray-ddd);
   overflow-wrap: anywhere;
 }
-.heat-option-calibration {
-  color: #ffd37a;
+.drawer .heat-option-path.assigned {
+  color: var(--color-cyan);
 }
-.heat-option.selected .heat-option-path,
-.heat-option.selected .heat-option-calibration {
-  color: #241a00;
+.drawer .heat-option-path.unassigned {
+  color: var(--color-gray-777);
+}
+.heat-option.selected .heat-option-path {
+  color: var(--color-white);
+}
+.drawer .heat-option.selected .heat-option-path.assigned {
+  color: var(--color-cyan);
 }
 .transport {
   display: flex;
@@ -270,7 +390,6 @@ body,
   padding: 0.3vh;
   border-radius: 50%;
   text-align: center;
-  font-size: 1.35vh;
   font-weight: 700;
 }
 .transport .transport-button svg {
@@ -282,21 +401,24 @@ body,
 .transport .transport-main {
   width: 5.2vh;
   height: 5.2vh;
-  background: #d09a20;
-  color: #000;
+  background: var(--color-functional-purple);
+  color: var(--color-white);
+}
+.drawer .transport .transport-main:not(:disabled):hover {
+  background: var(--color-functional-purple);
 }
 .timeline {
   display: block;
   width: 100%;
   margin: 1.5vh 0 0.4vh;
-  accent-color: #e0ad35;
+  accent-color: var(--color-functional-purple);
 }
 .timeline-labels {
   display: flex;
   justify-content: space-between;
   font-size: 1.6vh;
   font-variant-numeric: tabular-nums;
-  color: #ddd;
+  color: var(--color-gray-ddd);
 }
 @media (max-width: 720px) {
   .drawer {
