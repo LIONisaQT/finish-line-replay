@@ -22,6 +22,16 @@ declare global {
   }
 }
 
+type ToastSeverity = "info" | "success" | "warning" | "error";
+type ToastMessage = { message: string; severity: ToastSeverity };
+
+function createToast(
+  message: string,
+  severity: ToastSeverity = "info",
+): ToastMessage {
+  return { message, severity };
+}
+
 export default function App() {
   const store = useStore();
   const [clockCs, setClockCs] = useState(0);
@@ -30,12 +40,14 @@ export default function App() {
   const [duration, setDuration] = useState(0);
   const [scrubTime, setScrubTime] = useState<number | null>(null);
   const [revealed, setRevealed] = useState<number[]>([]);
-  const [toast, setToast] = useState(() =>
-    localStorage.getItem("finishline-times") &&
-    !localStorage.getItem("finishline-times-path")
-      ? "Choose the times file once to reconnect its saved video mappings."
-      : "",
-  );
+  const [toast, setToast] = useState<ToastMessage | null>(() => {
+    const message =
+      localStorage.getItem("finishline-times") &&
+      !localStorage.getItem("finishline-times-path")
+        ? "Choose the times file once to reconnect its saved video mappings."
+        : null;
+    return message ? createToast(message, "warning") : null;
+  });
   const [loadedState, setLoadedState] = useState<{
     path: string;
     request: number;
@@ -126,7 +138,10 @@ export default function App() {
       .catch((error: unknown) => {
         console.error("Unable to reopen saved times file", error);
         setToast(
-          `Unable to reopen saved times file: ${error instanceof Error ? error.message : String(error)}`,
+          createToast(
+            `Unable to reopen saved times file: ${error instanceof Error ? error.message : String(error)}`,
+            "error",
+          ),
         );
       });
   }, []);
@@ -151,7 +166,10 @@ export default function App() {
         store.setAppState(createDefaultAppState());
         setLoadedState({ path: timesPath, request });
         setToast(
-          `Unable to load saved app state: ${error instanceof Error ? error.message : String(error)}`,
+          createToast(
+            `Unable to load saved app state: ${error instanceof Error ? error.message : String(error)}`,
+            "error",
+          ),
         );
       });
     return () => {
@@ -160,8 +178,21 @@ export default function App() {
   }, [store.timesPath]);
 
   useEffect(() => {
-    if (!video?.path || !videoRef.current) return;
     const element = videoRef.current;
+    if (!video?.path) {
+      setDuration(0);
+      setMediaTime(0);
+      setScrubTime(null);
+      setClockCs(0);
+      setRevealed([]);
+      if (element) {
+        element.pause();
+        element.removeAttribute("src");
+        element.load();
+      }
+      return;
+    }
+    if (!element) return;
     let active = true;
     setDuration(0);
     setMediaTime(0);
@@ -329,7 +360,12 @@ export default function App() {
       !Number.isFinite(fps) ||
       fps <= 0
     ) {
-      setToast("Wait for the video to finish loading before stepping frames.");
+      setToast(
+        createToast(
+          "Wait for the video to finish loading before stepping frames.",
+          "warning",
+        ),
+      );
       return;
     }
 
@@ -383,7 +419,10 @@ export default function App() {
       .catch((error: unknown) => {
         console.error("Unable to step video frame", error);
         setToast(
-          `Unable to step video frame: ${error instanceof Error ? error.message : String(error)}`,
+          createToast(
+            `Unable to step video frame: ${error instanceof Error ? error.message : String(error)}`,
+            "error",
+          ),
         );
       });
   }
@@ -391,7 +430,12 @@ export default function App() {
   function seekVideo(time: number) {
     const element = videoRef.current;
     if (!element || element.readyState < HTMLMediaElement.HAVE_METADATA) {
-      setToast("Wait for the video to finish loading before seeking.");
+      setToast(
+        createToast(
+          "Wait for the video to finish loading before seeking.",
+          "warning",
+        ),
+      );
       return;
     }
     if (!Number.isFinite(time)) return;
@@ -420,7 +464,10 @@ export default function App() {
       element.removeEventListener("seeked", onSeeked);
       console.error("Unable to seek video", error);
       setToast(
-        `Unable to seek video: ${error instanceof Error ? error.message : String(error)}`,
+        createToast(
+          `Unable to seek video: ${error instanceof Error ? error.message : String(error)}`,
+          "error",
+        ),
       );
     }
   }
@@ -493,9 +540,9 @@ export default function App() {
   function selectHeatNumber(number: number) {
     if (store.heats.some((h) => h.number === number)) {
       store.selectHeat(number);
-      setToast(`Heard: heat ${number}`);
+      setToast(createToast(`Heard: heat ${number}`, "success"));
     } else {
-      setToast(`Heat ${number} not found`);
+      setToast(createToast(`Heat ${number} not found`, "warning"));
     }
   }
 
@@ -543,22 +590,37 @@ export default function App() {
 
   async function chooseVideo() {
     if (!window.api) {
-      setToast("Video picker is unavailable.");
+      setToast(createToast("Video picker is unavailable.", "error"));
       return;
     }
     if (!store.timesPath) {
-      setToast("Choose the times file once to reconnect saved video mappings.");
+      setToast(
+        createToast(
+          "Choose the times file once to reconnect saved video mappings.",
+          "warning",
+        ),
+      );
       return;
     }
     if (
       loadedState?.path !== store.timesPath ||
       loadedState.request !== stateLoadRequest.current
     ) {
-      setToast("Wait for the saved video mappings to finish loading.");
+      setToast(
+        createToast(
+          "Wait for the saved video mappings to finish loading.",
+          "warning",
+        ),
+      );
       return;
     }
     if (!heat) {
-      setToast("Load a times file and select a heat before choosing a video.");
+      setToast(
+        createToast(
+          "Load a times file and select a heat before choosing a video.",
+          "warning",
+        ),
+      );
       return;
     }
     try {
@@ -576,10 +638,16 @@ export default function App() {
         },
       };
       store.setAppState(appState);
+      setToast(
+        createToast(`Video assigned to heat ${heat.number}.`, "success"),
+      );
     } catch (error) {
       console.error("Unable to assign video", error);
       setToast(
-        `Unable to assign video: ${error instanceof Error ? error.message : String(error)}`,
+        createToast(
+          `Unable to assign video: ${error instanceof Error ? error.message : String(error)}`,
+          "error",
+        ),
       );
     }
   }
@@ -598,7 +666,10 @@ export default function App() {
         .catch((error: unknown) => {
           console.error("Unable to save app state", error);
           setToast(
-            `Unable to save app state: ${error instanceof Error ? error.message : String(error)}`,
+            createToast(
+              `Unable to save app state: ${error instanceof Error ? error.message : String(error)}`,
+              "error",
+            ),
           );
         });
     }, 200);
@@ -621,7 +692,7 @@ export default function App() {
   function startSequence() {
     if (!sync) {
       if (!store.operator) store.toggleOperator();
-      setToast("Calibrate an entry before starting");
+      setToast(createToast("Calibrate an entry before starting", "warning"));
       return;
     }
     dispatch({ type: "START" });
@@ -654,7 +725,14 @@ export default function App() {
     return (
       <main className="presentation">
         <div className="heat-title">HEAT LIST EMPTY</div>
-        {toast && <div className="toast">{toast}</div>}
+        {toast && (
+          <div
+            className={`toast toast-${toast.severity}`}
+            role={toast.severity === "error" ? "alert" : "status"}
+          >
+            {toast.message}
+          </div>
+        )}
         {store.operator && <OperatorDrawer {...operatorDrawerProps} />}
       </main>
     );
@@ -692,7 +770,14 @@ export default function App() {
             SLOW MOTION {store.appState.settings.slowMoRate}x
           </div>
         )}
-        {toast && <div className="toast">{toast}</div>}
+        {toast && (
+          <div
+            className={`toast toast-${toast.severity}`}
+            role={toast.severity === "error" ? "alert" : "status"}
+          >
+            {toast.message}
+          </div>
+        )}
       </div>
       {store.operator && <OperatorDrawer {...operatorDrawerProps} />}
     </main>
@@ -755,14 +840,18 @@ function OperatorDrawer(props: OperatorDrawerProps) {
                 : "No entries"}
             </div>
             <div>
-              Current frame: {Math.floor(props.mediaTime * props.fps)}{" "}
-              at {props.mediaTime.toFixed(3)} s
+              Current frame:{" "}
+              {props.canSeek
+                ? `${Math.floor(props.mediaTime * props.fps)} at ${props.mediaTime.toFixed(3)} s`
+                : "--:--"}
             </div>
             <div>
               Calibration frame:{" "}
-              {props.anchorMark === null
-                ? "Not set"
-                : `${Math.floor(props.anchorMark * props.fps)} at ${props.anchorMark.toFixed(3)} s`}
+              {props.anchorMark === null ? (
+                <span className="calibration-unset">Not set</span>
+              ) : (
+                `${Math.floor(props.anchorMark * props.fps)} at ${props.anchorMark.toFixed(3)} s`
+              )}
             </div>
             <button
               disabled={!props.canSeek || !props.heat.entries[0]}
@@ -801,8 +890,12 @@ function OperatorDrawer(props: OperatorDrawerProps) {
           onKeyUp={props.onSeekEnd}
         />
         <div className="timeline-labels">
-          <span>{props.mediaTime.toFixed(2)} s</span>
-          <span>{props.duration.toFixed(2)} s</span>
+          <span>
+            {props.canSeek ? `${props.mediaTime.toFixed(2)} s` : "--:--"}
+          </span>
+          <span>
+            {props.canSeek ? `${props.duration.toFixed(2)} s` : "--:--"}
+          </span>
         </div>
         <div className="transport">
           <button
@@ -883,9 +976,18 @@ function OperatorDrawer(props: OperatorDrawerProps) {
                 onClick={() => store.selectHeat(heat.number)}
               >
                 <span className="heat-option-heading">
-                  HEAT {heat.number} · {calibrated ? "Calibrated" : "Not calibrated"}
+                  HEAT {heat.number} ·{" "}
+                  <span
+                    className={`heat-option-status ${calibrated ? "calibrated" : "not-calibrated"}`}
+                  >
+                    {calibrated ? "Calibrated" : "Not calibrated"}
+                  </span>
                 </span>
-                <span className="heat-option-path">{videoPath}</span>
+                <span
+                  className={`heat-option-path ${assignedVideo ? "assigned" : "unassigned"}`}
+                >
+                  {videoPath}
+                </span>
               </button>
             );
           })}
